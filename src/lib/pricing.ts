@@ -1,4 +1,4 @@
-import { RATE_BULK, RATE_DOUBLE, RATE_SINGLE } from "../constants";
+import { RATE_BULK, RATE_DOUBLE, RATE_SINGLE } from "./constants";
 
 export type PackageType = "single" | "double" | "bulk_15";
 
