@@ -35,7 +35,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const value: I18nContextValue = {
     locale,
-    t: translations[locale],
+    t: translations[locale] as TranslationKeys,
     setLocale,
     toggleLocale,
   };
