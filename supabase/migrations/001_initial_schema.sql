@@ -1,13 +1,18 @@
--- Fluentia booking system schema
+-- Reset schema (drops all tables, types, policies, functions, triggers)
+drop schema public cascade;
+create schema public;
 
+-- Re-enable pgcrypto
 create extension if not exists "pgcrypto";
 
+-- Enums
 create type user_role as enum ('teacher', 'student');
 create type classroom_tool as enum ('classin', 'voov');
 create type booking_status as enum ('confirmed', 'cancelled', 'completed');
 create type package_type as enum ('single', 'double', 'bulk_15');
 create type payment_status as enum ('pending', 'paid', 'partial', 'waived');
 
+-- Profiles
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text unique not null,
@@ -20,6 +25,7 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- Teacher availability
 create table public.teacher_availability (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references public.profiles(id) on delete cascade,
@@ -29,6 +35,7 @@ create table public.teacher_availability (
   unique (teacher_id, slot_start)
 );
 
+-- Student packages
 create table public.student_packages (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete cascade,
@@ -42,6 +49,7 @@ create table public.student_packages (
   created_at timestamptz not null default now()
 );
 
+-- Bookings
 create table public.bookings (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete cascade,
@@ -63,15 +71,18 @@ create table public.bookings (
   created_at timestamptz not null default now()
 );
 
+-- Indexes
 create index idx_availability_teacher_slot on public.teacher_availability (teacher_id, slot_start);
 create index idx_bookings_teacher_slot on public.bookings (teacher_id, slot_start);
 create index idx_bookings_student on public.bookings (student_id, slot_start);
 
+-- RLS
 alter table public.profiles enable row level security;
 alter table public.teacher_availability enable row level security;
 alter table public.bookings enable row level security;
 alter table public.student_packages enable row level security;
 
+-- Policies
 create policy "Profiles are viewable by authenticated users"
   on public.profiles for select
   to authenticated
@@ -140,53 +151,3 @@ $$;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
-
--- Seed users (instructions)
--- The demo users below are example credentials only and are NOT created by this SQL migration.
--- To create these auth users so the "on_auth_user_created" trigger inserts profiles,
--- use either the Supabase Dashboard (Authentication → Users → New user) or the Admin API.
---
--- Recommended: create via the Dashboard (UI):
--- 1. Open your Supabase project → Authentication → Users
--- 2. Click "New user" and provide:
---    - Email: kyla@fluentia.local
---    - Password: 050411
---    - (Optional) Set user metadata: {"username":"kyla","full_name":"Kyla","role":"teacher"}
---    - Ensure email is confirmed (toggle) or confirm via email if your project requires verification
--- 3. Repeat for:
---    - Email: caryll@fluentia.local, Password: 0941, Metadata: {"username":"caryll","full_name":"Caryll","role":"student"}
---
--- Alternative: Admin REST API (server-side only — requires service_role key)
--- Replace <SERVICE_ROLE_KEY> with your Supabase service_role key and run these commands from a secure machine.
--- Note: keep the service_role key secret and do NOT commit it to source control.
---
--- Create Kyla (teacher):
--- curl -s -X POST "https://<project-ref>.supabase.co/auth/v1/admin/users" \
---   -H "apikey: <SERVICE_ROLE_KEY>" \
---   -H "Authorization: Bearer <SERVICE_ROLE_KEY>" \
---   -H "Content-Type: application/json" \
---   -d '{
---     "email":"kyla@fluentia.local",
---     "password":"050411",
---     "email_confirm":true,
---     "user_metadata":{"username":"kyla","full_name":"Kyla","role":"teacher"}
---   }'
---
--- Create Caryll (student):
--- curl -s -X POST "https://<project-ref>.supabase.co/auth/v1/admin/users" \
---   -H "apikey: <SERVICE_ROLE_KEY>" \
---   -H "Authorization: Bearer <SERVICE_ROLE_KEY>" \
---   -H "Content-Type: application/json" \
---   -d '{
---     "email":"caryll@fluentia.local",
---     "password":"0941",
---     "email_confirm":true,
---     "user_metadata":{"username":"caryll","full_name":"Caryll","role":"student"}
---   }'
---
--- After creating the auth users, the trigger "on_auth_user_created" will auto-insert rows
--- into public.profiles using the provided user_metadata where available.
---
--- SECURITY: If any real secrets (service_role key) have been committed, rotate them immediately
--- in Supabase (Settings → API → Rotate service_role key) and update environment variables
--- in your deployment platform (Vercel). Do NOT place service_role keys in committed files.
