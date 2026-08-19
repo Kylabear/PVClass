@@ -26,9 +26,21 @@ export default function TeacherProfilePage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const { data: profileData } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("id, username, full_name, role, profile_photo_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
     if (profileData) {
-      const data = profileData as Profile;
+      const base = profileData as Partial<Profile>;
+      const { data: detailData } = await supabase
+        .from("profiles")
+        .select("teacher_teach, nationality, years_experience, short_intro")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const data = { ...base, ...(detailData ?? {}) } as Profile;
       setProfile(data);
       setFullNameInput(data.full_name ?? "");
       setTeachInput(data.teacher_teach ?? "");

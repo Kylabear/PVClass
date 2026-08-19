@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loadProfileById } from "@/lib/profile";
 import type { Profile, UserRole } from "@/types";
 
 export async function getSessionProfile(): Promise<Profile | null> {
@@ -10,27 +11,17 @@ export async function getSessionProfile(): Promise<Profile | null> {
 
   if (!user) return null;
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const fallbackRole = ((user.user_metadata as any)?.role as Profile["role"]) ?? "student";
+  const profile = await loadProfileById(supabase, user.id, fallbackRole);
 
-  if (error) {
-    // If the DB lookup fails (e.g., missing grants or RLS), fall back to user metadata
-    console.error("profiles lookup error:", error.message || error);
-
-    const fallback: Partial<Profile> = {
-      id: user.id,
-      username: (user.user_metadata as any)?.username ?? user.email?.split("@")[0] ?? "",
-      full_name: (user.user_metadata as any)?.full_name ?? user.email?.split("@")[0] ?? "",
-      role: ((user.user_metadata as any)?.role as Profile["role"]) ?? "student",
-    };
-
-    return fallback as Profile;
+  if (!profile.username && user.email) {
+    profile.username = user.email.split("@")[0] ?? "";
+  }
+  if (!profile.full_name) {
+    profile.full_name = (user.user_metadata as any)?.full_name ?? user.email?.split("@")[0] ?? "";
   }
 
-  return profile as Profile | null;
+  return profile;
 }
 
 export async function requireRole(role: UserRole): Promise<Profile> {

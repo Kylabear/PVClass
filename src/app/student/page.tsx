@@ -76,19 +76,26 @@ export default function StudentDashboard() {
 
     const { data: profileData } = await supabase
       .from("profiles")
-      .select("*")
+      .select("id, username, full_name, role, profile_photo_url, wechat_id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
     if (profileData) {
-      const p = profileData as Profile;
-      setProfile(p);
-      setWechatInput(p.wechat_id ?? "");
-      setFullNameInput(p.full_name ?? "");
-      setAgeInput(p.age?.toString() ?? "");
-      setObjectiveInput(p.learning_objective ?? "");
-      setLevelInput(p.student_level ?? "");
-      setPhotoUrl(p.profile_photo_url ?? "");
+      const p = { ...(profileData as Partial<Profile>), role: (profileData.role as Profile["role"]) ?? "student" } as Profile;
+      const { data: detailData } = await supabase
+        .from("profiles")
+        .select("age, learning_objective, student_level")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const merged = { ...p, ...(detailData ?? {}) } as Profile;
+      setProfile(merged);
+      setWechatInput(merged.wechat_id ?? "");
+      setFullNameInput(merged.full_name ?? "");
+      setAgeInput(merged.age?.toString() ?? "");
+      setObjectiveInput(merged.learning_objective ?? "");
+      setLevelInput(merged.student_level ?? "");
+      setPhotoUrl(merged.profile_photo_url ?? "");
     }
 
     const { data: bookingData } = await supabase

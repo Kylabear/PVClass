@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AppNav } from "@/components/AppNav";
 import { StudentBookingGrid } from "@/components/StudentBookingGrid";
 import { Snackbar } from "@/components/Snackbar";
+import { mergeAvailabilityMaps, readStoredAvailability } from "@/lib/availabilityStorage";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import {
   canBookSlot,
@@ -72,7 +73,7 @@ function BookClassContent() {
 
     const { data: teacherData } = await supabase
       .from("profiles")
-      .select("*")
+      .select("id, username, full_name, role, profile_photo_url")
       .eq("role", "teacher");
 
     const teacherList = (teacherData ?? []) as Profile[];
@@ -102,11 +103,14 @@ function BookClassContent() {
       .select("*")
       .eq("teacher_id", teacherId);
 
-    const availMap: Record<string, boolean> = {};
+    const dbMap: Record<string, boolean> = {};
     availData?.forEach((row) => {
-      availMap[row.slot_start] = row.is_open;
+      dbMap[row.slot_start] = row.is_open;
     });
-    setAvailability(availMap);
+
+    const localMap = readStoredAvailability(teacherId);
+    const mergedMap = mergeAvailabilityMaps(localMap, dbMap);
+    setAvailability(mergedMap);
 
     const { data: bookingData } = await supabase
       .from("bookings")

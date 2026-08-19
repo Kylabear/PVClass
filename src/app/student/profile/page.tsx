@@ -56,9 +56,21 @@ export default function StudentProfilePage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const { data: profileData } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("id, username, full_name, role, profile_photo_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
     if (profileData) {
-      const data = profileData as Profile;
+      const base = profileData as Partial<Profile>;
+      const { data: detailData } = await supabase
+        .from("profiles")
+        .select("age, learning_objective, student_level")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const data = { ...base, ...(detailData ?? {}) } as Profile;
       setProfile(data);
       setFullNameInput(data.full_name ?? "");
       setAgeInput(data.age?.toString() ?? "");

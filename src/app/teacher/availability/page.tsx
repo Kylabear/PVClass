@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
 import { AppNav } from "@/components/AppNav";
 import { Snackbar } from "@/components/Snackbar";
+import { mergeAvailabilityMaps, readStoredAvailability, writeStoredAvailability } from "@/lib/availabilityStorage";
 import { formatBeijingDate, getStartOfWeek, getWeekDays } from "@/lib/time/slots";
 import type { AvailabilityDraft, Booking, Profile } from "@/types";
 
@@ -40,11 +41,15 @@ export default function TeacherAvailabilityPage() {
       .select("*")
       .eq("teacher_id", user.id);
 
-    const availMap: Record<string, boolean> = {};
+    const dbMap: Record<string, boolean> = {};
     availData?.forEach((row) => {
-      availMap[row.slot_start] = row.is_open;
+      dbMap[row.slot_start] = row.is_open;
     });
-    setAvailability(availMap);
+
+    const localMap = readStoredAvailability(user.id);
+    const mergedMap = mergeAvailabilityMaps(localMap, dbMap);
+    setAvailability(mergedMap);
+    writeStoredAvailability(user.id, mergedMap);
 
     const { data: bookingData } = await supabase
       .from("bookings")
@@ -89,14 +94,29 @@ export default function TeacherAvailabilityPage() {
     });
 
     if (error) {
-      setSnackbar({ message: error.message, type: "error" });
-      return;
+      try {
+        const response = await fetch("/api/teacher/availability", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(rows),
+        });
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok || data?.error) {
+          throw new Error(data?.error ?? "Failed to save availability.");
+        }
+      } catch (fallbackError) {
+        const message = fallbackError instanceof Error ? fallbackError.message : "Failed to save availability.";
+        setSnackbar({ message, type: "error" });
+        return;
+      }
     }
 
     const updated = { ...availability };
     Object.entries(draft).forEach(([iso, isOpen]) => {
       updated[iso] = isOpen;
     });
+    writeStoredAvailability(profile.id, updated);
     setAvailability(updated);
     setSnackbar({ message: "Availability saved. Students can now see your open slots.", type: "success" });
   }
