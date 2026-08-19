@@ -304,7 +304,7 @@ export default function StudentDashboard() {
           </div>
         </section>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           <Link
             href="/student/book"
             className="group rounded-2xl border border-slate-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm transition-all hover:border-violet-300 hover:shadow-md"
@@ -326,27 +326,6 @@ export default function StudentDashboard() {
             <h2 className="font-semibold text-slate-900">{t.student.myBookings}</h2>
             <p className="mt-2 text-sm text-slate-500">{t.student.myBookingsDesc}</p>
           </Link>
-
-          <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 to-white p-6 shadow-sm">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-              🎁
-            </div>
-            <h2 className="font-semibold text-slate-900">{t.student.bulkPackage}</h2>
-            <p className="mt-2 text-sm text-slate-500">{t.student.bulkPackageDesc}</p>
-            {activePackage ? (
-              <p className="mt-3 text-sm font-medium text-emerald-700">
-                {activePackage.total_classes - activePackage.used_classes}{" "}
-                {t.student.classesRemaining}
-              </p>
-            ) : (
-              <Link
-                href="/student/book?package=1"
-                className="mt-3 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-              >
-                {t.student.buyPackage} · ₱{getStudentFee("bulk_15")}
-              </Link>
-            )}
-          </div>
         </div>
 
         <section className="mt-8 rounded-2xl border border-slate-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm">

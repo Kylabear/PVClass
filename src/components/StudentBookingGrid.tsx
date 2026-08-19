@@ -24,6 +24,7 @@ interface StudentBookingGridProps {
     selected: string;
   };
   onSelectSlot: (slot: Date) => void;
+  days?: Date[];
 }
 
 export function StudentBookingGrid({
@@ -33,8 +34,9 @@ export function StudentBookingGrid({
   durationSlots,
   labels,
   onSelectSlot,
+  days: customDays,
 }: StudentBookingGridProps) {
-  const days = useMemo(() => getScheduleDays(14), []);
+  const days = useMemo(() => customDays ?? getScheduleDays(14), [customDays]);
   const timeLabels = useMemo(() => getSlotTimesForDay(days[0]), [days]);
 
   const bookingsBySlot = useMemo(() => {

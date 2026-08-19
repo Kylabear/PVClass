@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { addDays } from "date-fns";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { AppNav } from "@/components/AppNav";
@@ -9,8 +10,11 @@ import { Snackbar } from "@/components/Snackbar";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import {
   canBookSlot,
+  formatBeijingDate,
   formatBeijingDateTime,
   getConsecutiveSlot,
+  getStartOfWeek,
+  getWeekDays,
   slotKey,
 } from "@/lib/time/slots";
 import {
@@ -30,6 +34,7 @@ function BookClassContent() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [teachers, setTeachers] = useState<Profile[]>([]);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>("");
+  const [expandedTeacherId, setExpandedTeacherId] = useState<string | null>(null);
   const [availability, setAvailability] = useState<Record<string, boolean>>({});
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [activePackage, setActivePackage] = useState<StudentPackage | null>(null);
@@ -45,6 +50,8 @@ function BookClassContent() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [weekStart, setWeekStart] = useState(() => getStartOfWeek(new Date()));
+  const scheduleDays = useMemo(() => getWeekDays(weekStart), [weekStart]);
   const [snackbar, setSnackbar] = useState<{ message: string; type: "success" | "error" } | null>(
     null
   );
@@ -72,6 +79,7 @@ function BookClassContent() {
     setTeachers(teacherList);
     if (teacherList.length > 0) {
       setSelectedTeacherId(teacherList[0].id);
+      setExpandedTeacherId(teacherList[0].id);
     }
 
     const { data: packageData } = await supabase
@@ -121,6 +129,7 @@ function BookClassContent() {
   }, [selectedTeacherId, loadTeacherSchedule]);
 
   const selectedTeacher = teachers.find((t) => t.id === selectedTeacherId);
+  const weekRangeLabel = `${formatBeijingDate(scheduleDays[0])} – ${formatBeijingDate(scheduleDays[scheduleDays.length - 1])}`;
 
   async function handleBook() {
     if (!profile || !selectedSlot || !selectedTeacherId) return;
@@ -237,20 +246,62 @@ function BookClassContent() {
             <p className="mt-1 text-sm text-slate-500">{t.package.upfront}</p>
 
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-slate-700">
+              <label className="mb-3 block text-sm font-medium text-slate-700">
                 {t.book.selectTeacher}
               </label>
-              <select
-                value={selectedTeacherId}
-                onChange={(e) => setSelectedTeacherId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              >
-                {teachers.map((teacher) => (
-                  <option key={teacher.id} value={teacher.id}>
-                    {teacher.full_name}
-                  </option>
-                ))}
-              </select>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {teachers.map((teacher) => {
+                  const isSelected = teacher.id === selectedTeacherId;
+                  const isExpanded = teacher.id === expandedTeacherId;
+
+                  return (
+                    <div
+                      key={teacher.id}
+                      className={`rounded-xl border p-3 transition ${
+                        isSelected
+                          ? "border-violet-500 bg-violet-50 shadow-sm"
+                          : "border-slate-200 bg-white"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTeacherId(teacher.id)}
+                        className="flex w-full items-center gap-3 text-left"
+                      >
+                        <img
+                          src={teacher.profile_photo_url || "/default-avatar.png"}
+                          alt={teacher.full_name}
+                          className="h-12 w-12 rounded-full object-cover ring-2 ring-white"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-800">{teacher.full_name}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {teacher.nationality || "Nationality not set"}
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setExpandedTeacherId(isExpanded ? null : teacher.id)}
+                        className="mt-3 text-[11px] font-medium text-violet-600 underline-offset-2 hover:underline"
+                      >
+                        {isExpanded ? "Hide details" : "See details"}
+                      </button>
+
+                      {isExpanded && (
+                        <div className="mt-3 rounded-lg bg-slate-50 p-2 text-[11px] text-slate-600">
+                          <p className="font-medium text-slate-700">Teaches</p>
+                          <p className="mt-1">{teacher.teacher_teach || "Not specified yet"}</p>
+                          {teacher.short_intro && (
+                            <p className="mt-2 text-slate-500">{teacher.short_intro}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="mt-4">
@@ -303,58 +354,130 @@ function BookClassContent() {
           <p className="text-slate-500">{t.book.subtitle}</p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid gap-6">
           <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm md:p-6">
-            <div className="mb-4 flex flex-wrap items-center gap-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">
-                  {t.book.selectTeacher}
-                </label>
-                <select
-                  value={selectedTeacherId}
-                  onChange={(e) => setSelectedTeacherId(e.target.value)}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                >
-                  {teachers.map((teacher) => (
-                    <option key={teacher.id} value={teacher.id}>
-                      {teacher.full_name}
-                    </option>
-                  ))}
-                </select>
+            <div className="mb-4 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="w-full max-w-xl">
+                  <label className="mb-2 block text-xs font-medium text-slate-500">
+                    {t.book.selectTeacher}
+                  </label>
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {teachers.map((teacher) => {
+                      const isSelected = teacher.id === selectedTeacherId;
+                      const isExpanded = teacher.id === expandedTeacherId;
+
+                      return (
+                        <div
+                          key={teacher.id}
+                          className={`rounded-xl border p-3 transition ${
+                            isSelected
+                              ? "border-violet-500 bg-violet-50 shadow-sm"
+                              : "border-slate-200 bg-white"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTeacherId(teacher.id)}
+                            className="flex w-full items-center gap-3 text-left"
+                          >
+                            <img
+                              src={teacher.profile_photo_url || "/default-avatar.png"}
+                              alt={teacher.full_name}
+                              className="h-12 w-12 rounded-full object-cover ring-2 ring-white"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-slate-800">
+                                {teacher.full_name}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {teacher.nationality || "Nationality not set"}
+                              </p>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setExpandedTeacherId(isExpanded ? null : teacher.id)}
+                            className="mt-3 text-[11px] font-medium text-violet-600 underline-offset-2 hover:underline"
+                          >
+                            {isExpanded ? "Hide details" : "See details"}
+                          </button>
+
+                          {isExpanded && (
+                            <div className="mt-3 rounded-lg bg-slate-50 p-2 text-[11px] text-slate-600">
+                              <p className="font-medium text-slate-700">Teaches</p>
+                              <p className="mt-1">{teacher.teacher_teach || "Not specified yet"}</p>
+                              {teacher.short_intro && (
+                                <p className="mt-2 text-slate-500">{teacher.short_intro}</p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-500">
+                    {t.book.duration}
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        setDurationSlots(1);
+                        setSelectedSlot(null);
+                      }}
+                      className={`rounded-lg px-3 py-2 text-xs font-medium ${
+                        durationSlots === 1
+                          ? "bg-violet-600 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {t.book.single}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setDurationSlots(2);
+                        setSelectedSlot(null);
+                      }}
+                      className={`rounded-lg px-3 py-2 text-xs font-medium ${
+                        durationSlots === 2
+                          ? "bg-violet-600 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {t.book.double}
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">
-                  {t.book.duration}
-                </label>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      setDurationSlots(1);
-                      setSelectedSlot(null);
-                    }}
-                    className={`rounded-lg px-3 py-2 text-xs font-medium ${
-                      durationSlots === 1
-                        ? "bg-violet-600 text-white"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {t.book.single}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setDurationSlots(2);
-                      setSelectedSlot(null);
-                    }}
-                    className={`rounded-lg px-3 py-2 text-xs font-medium ${
-                      durationSlots === 2
-                        ? "bg-violet-600 text-white"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {t.book.double}
-                  </button>
+              <div className="flex items-center gap-2 self-start xl:self-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWeekStart((current) => addDays(current, -7));
+                    setSelectedSlot(null);
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Prev week
+                </button>
+                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
+                  {weekRangeLabel}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWeekStart((current) => addDays(current, 7));
+                    setSelectedSlot(null);
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Next week
+                </button>
               </div>
             </div>
 
@@ -363,6 +486,7 @@ function BookClassContent() {
               bookings={bookings}
               selectedSlot={selectedSlot}
               durationSlots={durationSlots}
+              days={scheduleDays}
               labels={{
                 open: t.book.legendOpen,
                 closed: t.book.legendClosed,
@@ -371,10 +495,8 @@ function BookClassContent() {
               }}
               onSelectSlot={setSelectedSlot}
             />
-          </div>
 
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-sm sticky top-24">
+            <div className="mt-6 rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-sm">
               {!selectedSlot ? (
                 <p className="text-sm text-slate-500">{t.book.selectSlot}</p>
               ) : (
