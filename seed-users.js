@@ -110,9 +110,9 @@ async function main() {
       continue;
     }
 
-    // Upsert profile in profiles table
+    // Upsert profile in profiles table (id and role only)
     try {
-      const profileRow = { id: userId, role: u.role, email };
+      const profileRow = { id: userId, role: u.role };
       const { data: pData, error: pError } = await supabase
         .from('profiles')
         .upsert([profileRow], { onConflict: 'id' })
