@@ -10,6 +10,7 @@ import type { UserRole } from "@/types";
 interface AppNavProps {
   role: UserRole;
   username: string;
+  profilePhotoUrl?: string | null;
 }
 
 const teacherLinks = [
@@ -25,10 +26,12 @@ const studentLinkKeys = [
   { href: "/student/bookings", key: "myBookings" as const },
 ];
 
-export function AppNav({ role, username }: AppNavProps) {
+export function AppNav({ role, username, profilePhotoUrl }: AppNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const i18n = useOptionalI18n();
+  const profileHref = role === "teacher" ? "/teacher/profile" : "/student/profile";
+  const profileImage = profilePhotoUrl || "https://ui-avatars.com/api/?name=" + encodeURIComponent(username || "User") + "&background=6366f1&color=fff";
 
   async function handleLogout() {
     const supabase = createClient();
@@ -93,6 +96,18 @@ export function AppNav({ role, username }: AppNavProps) {
               {i18n.locale === "en" ? "中文" : "EN"}
             </button>
           )}
+          <Link
+            href={profileHref}
+            className="group flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+            aria-label="Open profile"
+            title="Open profile"
+          >
+            <img
+              src={profileImage}
+              alt="Profile"
+              className="h-full w-full object-cover"
+            />
+          </Link>
           <button
             onClick={handleLogout}
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"

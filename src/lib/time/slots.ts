@@ -46,6 +46,23 @@ export function getScheduleDays(count = 14): Date[] {
   return Array.from({ length: count }, (_, index) => addDays(today, index));
 }
 
+export function getStartOfWeek(date: Date = getBeijingNow()): Date {
+  const current = toZonedTime(date, BEIJING_TZ);
+  const day = current.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  return addDays(startOfDay(current), diff);
+}
+
+export function getWeekDays(date: Date = getBeijingNow()): Date[] {
+  const startOfWeek = getStartOfWeek(date);
+  return Array.from({ length: 7 }, (_, index) => addDays(startOfWeek, index));
+}
+
+export function getScheduleDaysUntil(endDate: Date, startDate: Date = getBeijingNow()): Date[] {
+  const totalDays = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+  return Array.from({ length: totalDays }, (_, index) => addDays(startDate, index));
+}
+
 export function formatBeijingTime(date: Date): string {
   return format(toZonedTime(date, BEIJING_TZ), "HH:mm");
 }

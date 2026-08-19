@@ -53,4 +53,12 @@ button:disabled {
 .grid-scroll {
   overflow: auto;
   max-height: calc(100vh - 220px);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 640px) {
+  .grid-scroll {
+    max-height: calc(100vh - 260px);
+  }
 }

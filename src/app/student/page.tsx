@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { AppNav } from "@/components/AppNav";
@@ -11,17 +11,61 @@ import { getStudentFee } from "@/lib/pricing";
 import { BULK_PACKAGE_SIZE, RATE_BULK } from "@/lib/constants";
 import type { Booking, Profile, StudentPackage } from "@/types";
 
+const STUDENT_LEVELS = [
+  {
+    value: "Foundation / Pre-A1",
+    description:
+      "Absolute beginner; understands very basic words, greetings, numbers, and simple classroom language",
+  },
+  {
+    value: "A1 – Beginner",
+    description:
+      "Can introduce themselves, answer simple questions, and use basic everyday phrases",
+  },
+  {
+    value: "A2 – Elementary",
+    description:
+      "Can communicate in simple everyday situations and understand basic conversations",
+  },
+  {
+    value: "B1 – Intermediate",
+    description:
+      "Can discuss familiar topics, describe experiences, and handle many everyday situations",
+  },
+  {
+    value: "B2 – Upper-Intermediate",
+    description:
+      "Can communicate fairly fluently and understand more complex texts and conversations",
+  },
+  {
+    value: "C1 – Advanced",
+    description:
+      "Can communicate fluently and effectively in academic, professional, and social situations",
+  },
+  {
+    value: "C2 – Proficient / Mastery",
+    description:
+      "Near-native ability; can understand and express very complex ideas precisely",
+  },
+];
+
 export default function StudentDashboard() {
   const { t } = useI18n();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [activePackage, setActivePackage] = useState<StudentPackage | null>(null);
   const [wechatInput, setWechatInput] = useState("");
+  const [fullNameInput, setFullNameInput] = useState("");
+  const [ageInput, setAgeInput] = useState("");
+  const [objectiveInput, setObjectiveInput] = useState("");
+  const [levelInput, setLevelInput] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
   const [snackbar, setSnackbar] = useState<{ message: string; type: "success" | "error" } | null>(
     null
   );
   const [loading, setLoading] = useState(true);
   const [savingWechat, setSavingWechat] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const loadData = useCallback(async () => {
     const supabase = createClient();
@@ -40,6 +84,11 @@ export default function StudentDashboard() {
       const p = profileData as Profile;
       setProfile(p);
       setWechatInput(p.wechat_id ?? "");
+      setFullNameInput(p.full_name ?? "");
+      setAgeInput(p.age?.toString() ?? "");
+      setObjectiveInput(p.learning_objective ?? "");
+      setLevelInput(p.student_level ?? "");
+      setPhotoUrl(p.profile_photo_url ?? "");
     }
 
     const { data: bookingData } = await supabase
@@ -86,6 +135,72 @@ export default function StudentDashboard() {
     setSnackbar({ message: t.common.save + " ✓", type: "success" });
   }
 
+  async function handleProfilePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPhotoUrl(String(reader.result ?? ""));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function saveStudentProfile() {
+    if (!profile) return;
+
+    const trimmedName = fullNameInput.trim();
+    const parsedAge = Number(ageInput);
+    const trimmedObjective = objectiveInput.trim();
+    const trimmedLevel = levelInput.trim();
+
+    if (!trimmedName) {
+      setSnackbar({ message: "Name is required.", type: "error" });
+      return;
+    }
+    if (!Number.isFinite(parsedAge) || parsedAge <= 0) {
+      setSnackbar({ message: "Age is required and must be greater than 0.", type: "error" });
+      return;
+    }
+    if (!trimmedObjective) {
+      setSnackbar({ message: "Learning objective is required.", type: "error" });
+      return;
+    }
+    if (!trimmedLevel) {
+      setSnackbar({ message: "Student level is required.", type: "error" });
+      return;
+    }
+
+    setSavingProfile(true);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        full_name: trimmedName,
+        age: parsedAge,
+        learning_objective: trimmedObjective,
+        student_level: trimmedLevel,
+        profile_photo_url: photoUrl || null,
+      })
+      .eq("id", profile.id);
+
+    setSavingProfile(false);
+    if (error) {
+      setSnackbar({ message: error.message, type: "error" });
+      return;
+    }
+
+    setProfile({
+      ...profile,
+      full_name: trimmedName,
+      age: parsedAge,
+      learning_objective: trimmedObjective,
+      student_level: trimmedLevel,
+      profile_photo_url: photoUrl || null,
+    });
+    setSnackbar({ message: "Profile saved.", type: "success" });
+  }
+
   if (loading || !profile) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-mesh">
@@ -98,7 +213,7 @@ export default function StudentDashboard() {
 
   return (
     <div className="min-h-screen bg-mesh">
-      <AppNav role="student" username={profile.username} />
+      <AppNav role="student" username={profile.username} profilePhotoUrl={profile.profile_photo_url} />
 
       <main className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-8">
@@ -129,6 +244,65 @@ export default function StudentDashboard() {
             </div>
           </div>
         )}
+
+        <section className="mb-8 rounded-2xl border border-slate-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm">
+          <div className="mb-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-600">
+              Student overview
+            </p>
+            <h2 className="mt-1 text-xl font-bold text-slate-900">Profile details</h2>
+          </div>
+
+          <div className="flex flex-col gap-6 md:flex-row">
+            <div className="flex w-full max-w-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="h-28 w-28 overflow-hidden rounded-full border-2 border-violet-200 bg-slate-200">
+                {photoUrl ? (
+                  <img src={photoUrl} alt="Student profile" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-3xl text-slate-400">
+                    👤
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-slate-500">Name</p>
+                  <p className="mt-2 text-base font-semibold text-slate-900">
+                    {profile.full_name || "Not set yet"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-slate-500">Age</p>
+                  <p className="mt-2 text-base font-semibold text-slate-900">
+                    {profile.age ? `${profile.age} years` : "Not set yet"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-medium uppercase tracking-[0.2em] text-slate-500">
+                  Learning objective
+                </p>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                  {profile.learning_objective || "Not set yet"}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-medium uppercase tracking-[0.2em] text-slate-500">
+                  Student level
+                </p>
+                <p className="mt-2 text-base font-semibold text-slate-900">
+                  {profile.student_level || "Not set yet"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <div className="grid gap-4 md:grid-cols-3">
           <Link

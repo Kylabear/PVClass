@@ -229,7 +229,7 @@ function BookClassContent() {
   if (showPackage) {
     return (
       <div className="min-h-screen bg-mesh">
-        <AppNav role="student" username={profile.username} />
+        <AppNav role="student" username={profile.username} profilePhotoUrl={profile.profile_photo_url} />
         <main className="mx-auto max-w-lg px-4 py-8">
           <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-8 shadow-lg backdrop-blur-sm">
             <h1 className="text-xl font-bold text-slate-900">{t.package.title}</h1>
@@ -295,7 +295,7 @@ function BookClassContent() {
 
   return (
     <div className="min-h-screen bg-mesh">
-      <AppNav role="student" username={profile.username} />
+      <AppNav role="student" username={profile.username} profilePhotoUrl={profile.profile_photo_url} />
 
       <main className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-6">

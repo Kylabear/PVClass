@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { addDays } from "date-fns";
 import { createClient } from "@/lib/supabase/client";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
 import { AppNav } from "@/components/AppNav";
 import { Snackbar } from "@/components/Snackbar";
-import { slotKey } from "@/lib/time/slots";
+import { formatBeijingDate, getStartOfWeek, getWeekDays } from "@/lib/time/slots";
 import type { AvailabilityDraft, Booking, Profile } from "@/types";
 
 export default function TeacherAvailabilityPage() {
@@ -16,6 +17,8 @@ export default function TeacherAvailabilityPage() {
     null
   );
   const [loading, setLoading] = useState(true);
+  const [weekStart, setWeekStart] = useState(() => getStartOfWeek(new Date()));
+  const scheduleDays = useMemo(() => getWeekDays(weekStart), [weekStart]);
 
   const loadData = useCallback(async () => {
     const supabase = createClient();
@@ -106,22 +109,47 @@ export default function TeacherAvailabilityPage() {
     );
   }
 
+  const weekRangeLabel = `${formatBeijingDate(scheduleDays[0])} – ${formatBeijingDate(scheduleDays[scheduleDays.length - 1])}`;
+
   return (
     <div className="min-h-screen bg-slate-50">
-      <AppNav role="teacher" username={profile.username} />
+      <AppNav role="teacher" username={profile.username} profilePhotoUrl={profile.profile_photo_url} />
 
       <main className="mx-auto max-w-7xl px-4 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">Open Time</h1>
-          <p className="text-slate-500">
-            Drag to open or close multiple slots. Click a slot to toggle with confirmation.
-          </p>
+        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Open Time</h1>
+            <p className="text-slate-500">
+              Drag to open or close multiple slots. Click a slot to toggle with confirmation.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setWeekStart((current) => addDays(current, -7))}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Prev week
+            </button>
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
+              {weekRangeLabel}
+            </div>
+            <button
+              type="button"
+              onClick={() => setWeekStart((current) => addDays(current, 7))}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Next week
+            </button>
+          </div>
         </div>
 
         <AvailabilityGrid
           availability={availability}
           bookings={bookings}
           onSave={handleSave}
+          days={scheduleDays}
         />
       </main>
 

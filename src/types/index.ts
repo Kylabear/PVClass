@@ -9,6 +9,14 @@ export interface Profile {
   username: string;
   full_name: string;
   role: UserRole;
+  age: number | null;
+  learning_objective: string | null;
+  student_level: string | null;
+  teacher_teach: string | null;
+  nationality: string | null;
+  years_experience: number | null;
+  short_intro: string | null;
+  profile_photo_url: string | null;
   wechat_id: string | null;
   classin_id: string | null;
   classin_qr_url: string | null;

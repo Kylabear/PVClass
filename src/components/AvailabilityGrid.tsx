@@ -15,6 +15,7 @@ interface AvailabilityGridProps {
   bookings: Booking[];
   readOnly?: boolean;
   onSave?: (draft: AvailabilityDraft) => Promise<void>;
+  days?: Date[];
 }
 
 type DragMode = "open" | "close";
@@ -24,8 +25,9 @@ export function AvailabilityGrid({
   bookings,
   readOnly = false,
   onSave,
+  days: customDays,
 }: AvailabilityGridProps) {
-  const days = useMemo(() => getScheduleDays(14), []);
+  const days = useMemo(() => customDays ?? getScheduleDays(14), [customDays]);
   const timeLabels = useMemo(() => getSlotTimesForDay(days[0]), [days]);
 
   const [draft, setDraft] = useState<AvailabilityDraft>({});
@@ -162,21 +164,21 @@ export function AvailabilityGrid({
         )}
       </div>
 
-      <div className="grid-scroll rounded-xl border border-slate-200 bg-white">
-        <table className="min-w-full border-collapse text-xs">
+      <div className="grid-scroll overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="min-w-full table-fixed border-separate border-spacing-1 text-[11px]">
           <thead className="sticky top-0 z-10 bg-slate-50">
             <tr>
-              <th className="sticky left-0 z-20 border-b border-r border-slate-200 bg-slate-50 px-3 py-2 text-left font-semibold">
+              <th className="sticky left-0 z-20 w-[72px] border-b border-r border-slate-200 bg-slate-50 px-2 py-2 text-left font-semibold sm:w-[78px]">
                 Time
               </th>
               {days.map((day) => (
                 <th
                   key={day.toISOString()}
-                  className="border-b border-slate-200 px-1 py-2 font-medium text-slate-600"
+                  className="w-[88px] min-w-[88px] border-b border-slate-200 px-0.5 py-2 font-medium text-slate-600 sm:w-[92px] sm:min-w-[92px] md:w-[96px] md:min-w-[96px]"
                 >
-                  <div className="text-center">
+                  <div className="flex h-[52px] w-full flex-col items-center justify-center text-center">
                     <div className="font-semibold text-slate-800">{formatBeijingDate(day)}</div>
-                    <div className="text-[10px] text-slate-500">{day.toLocaleDateString("en-US", { weekday: "long" })}</div>
+                    <div className="text-[9px] text-slate-500">{day.toLocaleDateString("en-US", { weekday: "short" })}</div>
                   </div>
                 </th>
               ))}
@@ -186,7 +188,7 @@ export function AvailabilityGrid({
           <tbody>
             {timeLabels.map((timeSlot) => (
               <tr key={timeSlot.toISOString()}>
-                <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-3 py-2 font-medium whitespace-nowrap">
+                <td className="sticky left-0 z-10 w-[72px] border-r border-slate-200 bg-white px-2 py-1.5 font-medium whitespace-nowrap sm:w-[78px]">
                   {formatBeijingTime(timeSlot)}
                 </td>
                 {days.map((day) => {
@@ -195,13 +197,13 @@ export function AvailabilityGrid({
                     (slot) => formatBeijingTime(slot) === formatBeijingTime(timeSlot)
                   ) ?? daySlots[0];
 
-                  if (!slotStart) return <td key={`${day.toISOString()}-${timeSlot.toISOString()}`} className="border-b border-slate-100 p-0.5" />;
+                  if (!slotStart) return <td key={`${day.toISOString()}-${timeSlot.toISOString()}`} className="p-0" />;
 
                   const state = getSlotState(slotStart);
                   const booking = bookingsBySlot[slotKey(slotStart)];
 
                   return (
-                    <td key={slotStart.toISOString()} className="border-b border-slate-100 p-0.5">
+                    <td key={slotStart.toISOString()} className="p-0">
                       <button
                         type="button"
                         disabled={readOnly || state === "booked"}
@@ -215,7 +217,7 @@ export function AvailabilityGrid({
                               ? "Open slot"
                               : "Closed slot"
                         }
-                        className={`slot-cell h-10 w-14 rounded-md text-[10px] font-medium ${cellClass(state)}`}
+                        className={`slot-cell h-9 w-[88px] rounded-md text-[10px] font-medium sm:w-[92px] md:w-[96px] ${cellClass(state)}`}
                       >
                         {booking ? (
                           <span className="block truncate px-0.5">

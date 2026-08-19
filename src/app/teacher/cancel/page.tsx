@@ -113,7 +113,7 @@ export default function TeacherCancelPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <AppNav role="teacher" username={profile.username} />
+      <AppNav role="teacher" username={profile.username} profilePhotoUrl={profile.profile_photo_url} />
 
       <main className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-6">

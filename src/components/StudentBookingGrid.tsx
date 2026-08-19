@@ -100,21 +100,21 @@ export function StudentBookingGrid({
         </span>
       </div>
 
-      <div className="grid-scroll rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-sm shadow-sm">
-        <table className="min-w-full border-collapse text-xs">
+      <div className="grid-scroll overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/80 shadow-sm backdrop-blur-sm">
+        <table className="min-w-full table-fixed border-separate border-spacing-1 text-[11px]">
           <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur">
             <tr>
-              <th className="sticky left-0 z-20 border-b border-r border-slate-200 bg-slate-50/95 px-3 py-2 text-left font-semibold">
+              <th className="sticky left-0 z-20 w-[72px] border-b border-r border-slate-200 bg-slate-50/95 px-2 py-2 text-left font-semibold sm:w-[78px]">
                 Time
               </th>
               {days.map((day) => (
                 <th
                   key={day.toISOString()}
-                  className="border-b border-slate-200 px-1 py-2 font-medium text-slate-600"
+                  className="w-[88px] min-w-[88px] border-b border-slate-200 px-0.5 py-2 font-medium text-slate-600 sm:w-[92px] sm:min-w-[92px] md:w-[96px] md:min-w-[96px]"
                 >
-                  <div className="flex flex-col items-center">
+                  <div className="flex h-[52px] w-full flex-col items-center justify-center text-center">
                     <span className="font-semibold text-slate-800">{formatBeijingDate(day)}</span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[9px] text-slate-500">
                       {day.toLocaleDateString("en-US", { weekday: "short" })}
                     </span>
                   </div>
@@ -125,7 +125,7 @@ export function StudentBookingGrid({
           <tbody>
             {timeLabels.map((timeSlot) => (
               <tr key={timeSlot.toISOString()}>
-                <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-3 py-2 font-medium whitespace-nowrap">
+                <td className="sticky left-0 z-10 w-[72px] border-r border-slate-200 bg-white px-2 py-1.5 font-medium whitespace-nowrap sm:w-[78px]">
                   {formatBeijingTime(timeSlot)}
                 </td>
                 {days.map((day) => {
@@ -139,12 +139,12 @@ export function StudentBookingGrid({
                   const isClickable = state === "open" || state === "selected";
 
                   return (
-                    <td key={`${day.toISOString()}-${slotStart.toISOString()}`} className="border-b border-slate-100 p-0.5">
+                    <td key={`${day.toISOString()}-${slotStart.toISOString()}`} className="p-0">
                       <button
                         type="button"
                         disabled={!isClickable}
                         onClick={() => isClickable && onSelectSlot(slotStart)}
-                        className={`slot-cell h-10 w-14 rounded-md text-[10px] font-medium transition-all ${cellClass(state)}`}
+                        className={`slot-cell h-9 w-[88px] rounded-md text-[10px] font-medium transition-all sm:w-[92px] md:w-[96px] ${cellClass(state)}`}
                       >
                         {state === "booked"
                           ? "●"
