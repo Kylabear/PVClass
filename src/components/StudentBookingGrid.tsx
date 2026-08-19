@@ -21,7 +21,6 @@ interface StudentBookingGridProps {
     open: string;
     closed: string;
     booked: string;
-    tooSoon: string;
     selected: string;
   };
   onSelectSlot: (slot: Date) => void;
@@ -95,10 +94,6 @@ export function StudentBookingGrid({
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded bg-indigo-600" /> {labels.booked}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded bg-amber-50 border border-amber-200" />{" "}
-          {labels.tooSoon}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded bg-violet-600" /> {labels.selected}

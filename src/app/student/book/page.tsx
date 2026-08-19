@@ -367,7 +367,6 @@ function BookClassContent() {
                 open: t.book.legendOpen,
                 closed: t.book.legendClosed,
                 booked: t.book.legendBooked,
-                tooSoon: t.book.legendTooSoon,
                 selected: t.book.legendSelected,
               }}
               onSelectSlot={setSelectedSlot}
