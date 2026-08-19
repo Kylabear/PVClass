@@ -10,11 +10,25 @@ export async function getSessionProfile(): Promise<Profile | null> {
 
   if (!user) return null;
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("*")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
+
+  if (error) {
+    // If the DB lookup fails (e.g., missing grants or RLS), fall back to user metadata
+    console.error("profiles lookup error:", error.message || error);
+
+    const fallback: Partial<Profile> = {
+      id: user.id,
+      username: (user.user_metadata as any)?.username ?? user.email?.split("@")[0] ?? "",
+      full_name: (user.user_metadata as any)?.full_name ?? user.email?.split("@")[0] ?? "",
+      role: ((user.user_metadata as any)?.role as Profile["role"]) ?? "student",
+    };
+
+    return fallback as Profile;
+  }
 
   return profile as Profile | null;
 }

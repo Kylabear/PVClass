@@ -110,30 +110,41 @@ export function StudentBookingGrid({
           <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur">
             <tr>
               <th className="sticky left-0 z-20 border-b border-r border-slate-200 bg-slate-50/95 px-3 py-2 text-left font-semibold">
-                Day
+                Time
               </th>
-              {timeLabels.map((slot) => (
+              {days.map((day) => (
                 <th
-                  key={slot.toISOString()}
+                  key={day.toISOString()}
                   className="border-b border-slate-200 px-1 py-2 font-medium text-slate-600"
                 >
-                  {formatBeijingTime(slot)}
+                  <div className="flex flex-col items-center">
+                    <span className="font-semibold text-slate-800">{formatBeijingDate(day)}</span>
+                    <span className="text-[10px] text-slate-500">
+                      {day.toLocaleDateString("en-US", { weekday: "short" })}
+                    </span>
+                  </div>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {days.map((day) => (
-              <tr key={day.toISOString()}>
+            {timeLabels.map((timeSlot) => (
+              <tr key={timeSlot.toISOString()}>
                 <td className="sticky left-0 z-10 border-r border-slate-200 bg-white px-3 py-2 font-medium whitespace-nowrap">
-                  {formatBeijingDate(day)}
+                  {formatBeijingTime(timeSlot)}
                 </td>
-                {getSlotTimesForDay(day).map((slotStart) => {
+                {days.map((day) => {
+                  const daySlots = getSlotTimesForDay(day);
+                  const slotStart =
+                    daySlots.find(
+                      (slot) => formatBeijingTime(slot) === formatBeijingTime(timeSlot)
+                    ) ?? daySlots[0];
+
                   const state = getSlotState(slotStart);
                   const isClickable = state === "open" || state === "selected";
 
                   return (
-                    <td key={slotStart.toISOString()} className="border-b border-slate-100 p-0.5">
+                    <td key={`${day.toISOString()}-${slotStart.toISOString()}`} className="border-b border-slate-100 p-0.5">
                       <button
                         type="button"
                         disabled={!isClickable}

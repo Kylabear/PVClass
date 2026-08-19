@@ -40,31 +40,34 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isLogin) {
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
+    const role = profile?.role ?? (user.user_metadata?.role as string | undefined) ?? "student";
     const url = request.nextUrl.clone();
-    url.pathname = profile?.role === "teacher" ? "/teacher" : "/student";
+    url.pathname = role === "teacher" ? "/teacher" : "/student";
     return NextResponse.redirect(url);
   }
 
   if (user && isProtected) {
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (pathname.startsWith("/teacher") && profile?.role !== "teacher") {
+    const role = profile?.role ?? (user.user_metadata?.role as string | undefined) ?? "student";
+
+    if (pathname.startsWith("/teacher") && role !== "teacher") {
       const url = request.nextUrl.clone();
       url.pathname = "/student";
       return NextResponse.redirect(url);
     }
 
-    if (pathname.startsWith("/student") && profile?.role !== "student") {
+    if (pathname.startsWith("/student") && role !== "student") {
       const url = request.nextUrl.clone();
       url.pathname = "/teacher";
       return NextResponse.redirect(url);

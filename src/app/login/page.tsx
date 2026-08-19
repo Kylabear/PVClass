@@ -32,13 +32,22 @@ export default function LoginPage() {
       return;
     }
 
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", data.user.id)
-      .single();
+      .maybeSingle();
 
-    router.push(profile?.role === "teacher" ? "/teacher" : "/student");
+    if (profileError) {
+      // If profile lookup fails due to DB permissions, fall back to metadata or default.
+      const role = (data.user.user_metadata?.role as string | undefined) ?? "student";
+      router.push(role === "teacher" ? "/teacher" : "/student");
+      router.refresh();
+      return;
+    }
+
+    const role = profile?.role ?? (data.user.user_metadata?.role as string | undefined) ?? "student";
+    router.push(role === "teacher" ? "/teacher" : "/student");
     router.refresh();
   }
 
